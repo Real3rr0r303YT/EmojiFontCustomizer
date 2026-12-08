@@ -19,6 +19,14 @@
  */
 package de.real3rr0r303yt.emojifontcustomizer.ui
 
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import de.real3rr0r303yt.emojifontcustomizer.backend.a.GlyphCoverage
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -242,6 +250,7 @@ private fun FontsScreen(ui: UiState, viewModel: MainViewModel) {
                 )
             }
         }
+        ui.selectedFont?.let { ScriptCoverage(it.file) }
         Text(
             "Emoji fonts imported here are detected automatically and moved to the Emoji tab.",
             style = MaterialTheme.typography.bodySmall,
@@ -390,6 +399,32 @@ private fun KeyboardCard(ui: UiState, viewModel: MainViewModel) {
 
 private fun LazyGridScope.fullWidth(content: @Composable () -> Unit) {
     item(span = { GridItemSpan(maxLineSpan) }) { content() }
+}
+
+/** Lists the scripts the font itself covers; missing ones are dimmed. */
+@Composable
+private fun ScriptCoverage(file: File) {
+    val coverage by produceState<List<Pair<String, Boolean>>?>(null, file) {
+        value = withContext(Dispatchers.IO) { runCatching { GlyphCoverage.scripts(file.readBytes()) }.getOrNull() }
+    }
+    val list = coverage ?: return
+    val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    Column {
+        Text(
+            "Covers ${list.count { it.second }} of ${list.size} scripts",
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            buildAnnotatedString {
+                list.forEachIndexed { i, (name, covered) ->
+                    if (i > 0) append("  ·  ")
+                    if (covered) append(name) else withStyle(SpanStyle(color = dim)) { append(name) }
+                }
+            },
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 }
 
 @Composable

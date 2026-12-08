@@ -12,6 +12,8 @@ It is written in Kotlin with Jetpack Compose.
 - Text fonts and emoji packs are managed separately. Emoji fonts are detected
   automatically from their color tables (`CBDT`, `COLR`, `sbix`, `SVG`).
 - Live preview that combines the chosen text font with the chosen emoji pack (Android 10+).
+- Script coverage for the selected text font (Latin, German, Greek, Cyrillic, Arabic, CJK and more),
+  read from the font's own `cmap` table, so system fallback fonts can't hide missing glyphs.
 - A **complete, offline keyboard** that can replace Gboard:
   - German QWERTZ and English/international QWERTY. 🌐 switches the layout;
     long-press 🌐 opens the system keyboard picker.
