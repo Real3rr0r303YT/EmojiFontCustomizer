@@ -19,6 +19,8 @@
  */
 package de.real3rr0r303yt.emojifontcustomizer.ui
 
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -269,6 +271,11 @@ private fun EmojiScreen(ui: UiState, viewModel: MainViewModel) {
     }
     val uriHandler = LocalUriHandler.current
     val family = ui.selectedEmoji?.fontFamily ?: FontFamily.Default
+    // null = no comparison, "" = system emoji, otherwise the pack's file path.
+    var compareKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val compare = ui.emojiPacks.firstOrNull { it.file.path == compareKey }
+    if (compareKey != null && compareKey != "" && compare == null) compareKey = null
+    val compareFamily = compare?.fontFamily ?: FontFamily.Default
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 64.dp),
@@ -321,12 +328,32 @@ private fun EmojiScreen(ui: UiState, viewModel: MainViewModel) {
             }
         }
         fullWidth {
-            Text("Preview: ${ui.selectedEmoji?.name ?: "System emoji"}", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val left = ui.selectedEmoji?.name ?: "System emoji"
+                Text(
+                    if (compareKey == null) "Preview: $left" else "Compare: $left | ${compare?.name ?: "System emoji"}",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = compareKey == null, onClick = { compareKey = null }, label = { Text("No compare") })
+                    if (ui.selectedEmoji != null) {
+                        FilterChip(selected = compareKey == "", onClick = { compareKey = "" }, label = { Text("vs System") })
+                    }
+                    ui.emojiPacks.filter { it != ui.selectedEmoji }.forEach { pack ->
+                        FilterChip(
+                            selected = compareKey == pack.file.path,
+                            onClick = { compareKey = pack.file.path },
+                            label = { Text("vs ${pack.name}") },
+                        )
+                    }
+                }
+            }
         }
-        items(SAMPLE_EMOJI) { emoji ->
-            Card(Modifier.aspectRatio(1f)) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        items(SAMPLE_EMOJI, span = { GridItemSpan(if (compareKey == null) 1 else minOf(2, maxLineSpan)) }) { emoji ->
+            Card(Modifier.aspectRatio(if (compareKey == null) 1f else 2f)) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     Text(emoji, fontFamily = family, fontSize = 30.sp, textAlign = TextAlign.Center)
+                    if (compareKey != null) Text(emoji, fontFamily = compareFamily, fontSize = 30.sp, textAlign = TextAlign.Center)
                 }
             }
         }
